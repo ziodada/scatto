@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scatto — gestionale studio fotografico</title>
+<meta name="theme-color" content="#F5F2EE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F2EE;--card:#FFFFFF;--ink:#231F29;--mut:#5C5F66;--line:#DCDDD8;--soft:#EEEAE5;--coral:#C24E38;--coral-t:#B3432F;--plum:#2E2838;--ok:#1F7A4D;--warn:#FFF6E5;--warn-t:#5A4210}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.04em;margin:0}
+h2{font-size:22px;letter-spacing:-.02em;margin:0}
+h3{font-size:17px;margin:0}
+.hidden{display:none!important}
+.lab{font-size:11.5px;font-weight:600;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;font-family:'IBM Plex Mono',monospace}
+.btn{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--ink);background:var(--card);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.ghost{border-color:var(--line);background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #E9A48F;outline-offset:2px}
+input[type=text],input[type=email],input[type=password],input[type=tel],input[type=number],input[type=date],input[type=datetime-local],input[type=search],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #D2D3CE;border-radius:10px;background:#fff;font-size:16px}
+textarea{min-height:90px;resize:vertical;line-height:1.45}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);flex:none}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.card{background:var(--card);border-radius:16px;padding:20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:99;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.toast.err{background:#8A2A1A}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth .card{width:min(420px,100%);display:flex;flex-direction:column;gap:14px;padding:32px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:24px;letter-spacing:-.04em}
+</style>
+<div id="auth" class="auth hidden">
+  <form class="card" id="authForm">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#231F29" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5 15.5 9M21.5 12h-7M18.7 18.7 14 13.5M12 21.5 8.5 15M2.5 12h7M5.3 5.3 10 10.5"/><circle cx="12" cy="12" r="1.6" fill="#C24E38" stroke="none"/></svg>Scatto</div>
+    <h2 id="authTitle">Accedi</h2>
+    <label class="f">Email<input type="email" id="aEmail" required autocomplete="email"></label>
+    <label class="f">Password<input type="password" id="aPass" required minlength="8" autocomplete="current-password"></label>
+    <button class="btn pri" type="submit" id="authBtn">Entra</button>
+    <button class="btn ghost" type="button" id="authSwitch">Non hai un account? Registrati</button>
+    <button class="btn ghost sm" type="button" id="authReset">Password dimenticata</button>
+    <p id="authMsg" style="margin:0;font-size:14px;color:var(--mut)"></p>
+  </form>
+</div>
+
+<div id="claim" class="auth hidden">
+  <div class="card">
+    <div class="logo">Scatto</div>
+    <h2>Collega il tuo studio</h2>
+    <p style="margin:0;color:var(--mut);font-size:15px">Se lo studio è già stato preparato, inserisci il codice di collegamento. Altrimenti creane uno nuovo.</p>
+    <label class="f">Codice di collegamento<input type="text" id="claimCode" autocomplete="off" style="text-transform:uppercase"></label>
+    <button class="btn pri" id="claimBtn" type="button">Collega lo studio</button>
+    <div style="border-top:1px solid var(--line);margin:6px 0"></div>
+    <label class="f">Oppure: nome del nuovo studio<input type="text" id="newStudio"></label>
+    <button class="btn" id="newStudioBtn" type="button">Crea nuovo studio</button>
+    <button class="btn ghost sm" id="claimOut" type="button">Esci</button>
+  </div>
+</div>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(245,242,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{padding:9px 14px;border-radius:99px;text-decoration:none;font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+.nav a.on{background:var(--ink);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:28px 24px 120px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:860px){
+  .top{backdrop-filter:none;background:var(--bg)}
+  .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));flex-wrap:nowrap;overflow-x:auto}
+  .nav a{font-size:10.5px;padding:10px 8px}
+  .top-in{padding:12px 16px}
+  main{padding:20px 16px 120px}
+}
+@media screen{#printArea{display:none}}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}.top,.nav,.toast{display:none}}
+</style>
+<div id="app" class="hidden">
+  <header class="top"><div class="top-in">
+    <div class="logo" style="font-size:21px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#231F29" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5 15.5 9M21.5 12h-7M18.7 18.7 14 13.5M12 21.5 8.5 15M2.5 12h7M5.3 5.3 10 10.5"/><circle cx="12" cy="12" r="1.6" fill="#C24E38" stroke="none"/></svg>Scatto</div>
+    <nav class="nav" aria-label="Menu">
+      <a href="#oggi">Oggi</a><a href="#clienti">Clienti</a><a href="#sessioni">Sessioni</a><a href="#contratto">Contratto</a><a href="#contratti">Archivio</a><a href="#impostazioni">Studio</a>
+    </nav>
+    <button class="btn ghost sm" id="logout" type="button">Esci</button>
+  </div></header>
+  <main id="view"></main>
+</div>
+<div id="printArea" aria-hidden="true"></div>
+
+<dialog id="dlg" style="border:0;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh">
+  <form method="dialog" id="dlgForm" style="padding:24px;display:flex;flex-direction:column;gap:14px"></form>
+</dialog>
+
+<style>
+.counters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.counters>div{padding:16px 16px 16px 0;display:flex;flex-direction:column;gap:4px}
+.counters b{font-size:34px;letter-spacing:-.04em;line-height:1}
+.bar{width:32px;height:6px;border-radius:3px}
+.strip{background:#2A2530;border-radius:10px;padding:0 12px;overflow-x:auto}
+.holes{height:22px;background:repeating-linear-gradient(90deg,transparent 0 10px,#F5F2EE 10px 22px,transparent 22px 34px);background-size:34px 10px;background-repeat:repeat-x;background-position:0 6px;min-width:1000px}
+.frames{display:grid;grid-template-columns:repeat(6,minmax(160px,1fr));gap:10px;min-width:1000px}
+.frame{background:#FFFCFA;border-radius:4px;padding:12px;min-height:170px;display:flex;flex-direction:column;gap:8px}
+.edge{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;color:#F2A58E;padding-bottom:6px}
+.mini{border-top:1px solid #EEEAE5;padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.list{display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;padding:14px 0;border-top:1px solid var(--line);align-items:center}
+@media(max-width:600px){.item{grid-template-columns:72px minmax(0,1fr)}.item>.row{grid-column:1/-1}}
+</style>
+
+<style>
+.gen{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.gen>.l{flex:1 1 380px;display:flex;flex-direction:column;gap:18px}
+.gen>.r{flex:1.3 1 520px;display:flex;flex-direction:column;gap:14px;position:sticky;top:84px}
+@media(max-width:900px){.gen>.r{position:static}}
+.pack{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;border-radius:12px;border:1px solid #D2D3CE;background:#fff;cursor:pointer;text-align:left;width:100%}
+.pack.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.cl{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid #EEEAE5;cursor:pointer}
+.doc{background:#fff;border-radius:6px;padding:40px 44px;box-shadow:0 1px 0 var(--line),0 18px 40px rgba(20,20,20,.07);font-size:13.5px;line-height:1.5;color:#2f2b35}
+.doc h4{margin:0;font-size:20px;letter-spacing:-.02em;color:var(--ink)}
+.doc .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--ink);margin-bottom:12px}
+.doc .meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;margin-bottom:12px}
+.doc .pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#F3EFF8;border-radius:8px;padding:12px;margin:12px 0}
+.doc .pay b{display:block;font-size:16px}
+.doc .t{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:7px 0;border-top:1px solid #EEEAE5}
+.doc .t.custom{background:#FDF1EE;padding:7px 8px}
+.doc .consent{border:1px solid var(--ink);border-radius:8px;padding:12px;margin-top:12px}
+.doc .sign{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:22px}
+.doc .sign span{display:inline-block;width:150px;border-top:1px solid var(--ink);padding-top:5px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-align:center}
+@media(max-width:600px){.doc{padding:24px 18px}.doc .meta,.doc .pay{grid-template-columns:minmax(0,1fr)}}
+@media print{.doc{box-shadow:none;padding:0;font-size:10.5pt}.doc .t{break-inside:avoid}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB_URL = 'https://cuxzzndrenmvixqyeqox.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1eHp6bmRyZW5tdml4cXllcW94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMzMzAsImV4cCI6MjExMjQ4OTMzMH0.4hGYfOvy-zBamAJV0Eym5BQX4d9IZh44qXlxXPhj6ug';
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+const S = { user: null, studio: null, packages: [], clauses: [], clients: [], sessions: [], contracts: [], payments: [], logoUrl: null, gen: null };
+const $ = (id) => document.getElementById(id);
+const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = (n) => '€ ' + Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const SERV = { newborn: ['#F6E0D8', '#8A3A28', 'Newborn'], maternity: ['#E9E3F4', '#54428A', 'Maternity'], family: ['#DCEBE2', '#2D5C45', 'Family'], bambini: ['#DCE8F4', '#2A5478', 'Bambini'], natale: ['#F7E8C6', '#765214', 'Natale'], mini: ['#F7E8C6', '#765214', 'Mini'], altro: ['#EEEAE5', '#3E4148', 'Altro'] };
+const STATI = [['richiesta', 'Richieste'], ['preventivo', 'Preventivo'], ['confermata', 'Confermati'], ['scattata', 'Scattati'], ['editing', 'In editing'], ['consegnata', 'Consegnati']];
+const pad = (n) => String(n).padStart(2, '0');
+const localDay = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const fmtDT = (iso) => iso ? new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'da fissare';
+const fmtD = (iso) => iso ? new Date(iso).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); return localDay(d) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const clientName = (id) => { const c = S.clients.find((x) => x.id === id); return c ? (c.first_name + ' ' + (c.last_name || '')).trim() : '—'; };
+const pkg = (id) => S.packages.find((p) => p.id === id);
+const chip = (type) => { const s = SERV[type] || SERV.altro; return '<span class="chip" style="background:' + s[0] + ';color:' + s[1] + '">' + e(s[2]) + '</span>'; };
+const waLink = (phone, text) => { let p = String(phone || '').replace(/\D/g, ''); if (p && !p.startsWith('39') && p.length <= 10) p = '39' + p; return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text || ''); };
+
+function toast(msg, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; t.setAttribute('role', 'status'); document.body.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 3000); }
+function fail(error, what) { console.error(error); toast((what || 'Errore') + ': ' + (error?.message || error), true); }
+
+/* ---------------- AUTH ---------------- */
+let signup = false;
+function showAuth() { $('auth').classList.remove('hidden'); $('app').classList.add('hidden'); $('claim').classList.add('hidden'); }
+$('authSwitch').onclick = () => { signup = !signup; $('authTitle').textContent = signup ? 'Crea il tuo account' : 'Accedi'; $('authBtn').textContent = signup ? 'Registrati' : 'Entra'; $('authSwitch').textContent = signup ? 'Hai già un account? Accedi' : 'Non hai un account? Registrati'; $('authMsg').textContent = ''; };
+$('authForm').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const email = $('aEmail').value.trim(), password = $('aPass').value;
+  $('authBtn').disabled = true; $('authMsg').textContent = '';
+  try {
+    if (signup) {
+      const redirect = location.protocol.startsWith('http') ? location.origin + location.pathname : undefined;
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+      if (error) throw error;
+      if (!data.session) $('authMsg').textContent = 'Account creato. Controlla la tua email e clicca il link di conferma, poi torna qui ed entra.';
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+  } catch (err) { $('authMsg').textContent = err.message === 'Invalid login credentials' ? 'Email o password non corrette (o email non ancora confermata).' : err.message; }
+  $('authBtn').disabled = false;
+};
+$('authReset').onclick = async () => {
+  const email = $('aEmail').value.trim(); if (!email) { $('authMsg').textContent = 'Scrivi prima la tua email.'; return; }
+  const redirect = location.protocol.startsWith('http') ? location.origin + location.pathname : undefined;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect });
+  $('authMsg').textContent = error ? error.message : 'Ti abbiamo mandato un’email per reimpostare la password.';
+};
+$('logout').onclick = $('claimOut').onclick = async () => { await sb.auth.signOut(); };
+
+sb.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    const np = window.prompt('Scrivi la nuova password (almeno 8 caratteri)');
+    if (np) { const { error } = await sb.auth.updateUser({ password: np }); toast(error ? error.message : 'Password aggiornata', !!error); }
+  }
+  S.user = session?.user || null;
+  if (!S.user) { S.studio = null; showAuth(); return; }
+  setTimeout(boot, 0);
+});
+
+let booting = false;
+async function boot() {
+  if (booting) return; booting = true;
+  try {
+    const { data, error } = await sb.from('studio_members').select('role, studios(*)').eq('user_id', S.user.id);
+    if (error) throw error;
+    if (!data.length) { $('auth').classList.add('hidden'); $('app').classList.add('hidden'); $('claim').classList.remove('hidden'); return; }
+    S.studio = data[0].studios; S.role = data[0].role;
+    $('auth').classList.add('hidden'); $('claim').classList.add('hidden'); $('app').classList.remove('hidden');
+    await loadAll();
+    route();
+  } catch (err) { fail(err, 'Caricamento'); } finally { booting = false; }
+}
+$('claimBtn').onclick = async () => {
+  const { error } = await sb.rpc('claim_studio', { p_code: $('claimCode').value });
+  if (error) return fail(error, 'Collegamento');
+  toast('Studio collegato'); boot();
+};
+$('newStudioBtn').onclick = async () => {
+  const n = $('newStudio').value.trim(); if (!n) return toast('Scrivi il nome dello studio', true);
+  const { error } = await sb.rpc('create_studio', { p_name: n });
+  if (error) return fail(error, 'Creazione studio');
+  boot();
+};
+
+async function loadAll() {
+  const sid = S.studio.id;
+  const q = (t, o, asc = true) => sb.from(t).select('*').eq('studio_id', sid).order(o, { ascending: asc });
+  const res = await Promise.all([q('packages', 'position'), q('contract_clauses', 'position'), q('clients', 'first_name'), q('sessions', 'starts_at'), q('contracts', 'created_at', false), q('payments', 'due_date')]);
+  for (const r of res) if (r.error) throw r.error;
+  [S.packages, S.clauses, S.clients, S.sessions, S.contracts, S.payments] = res.map((r) => r.data);
+  S.logoUrl = null;
+  if (S.studio.logo_path) { const { data } = await sb.storage.from('studio-files').createSignedUrl(S.studio.logo_path, 3600 * 12); S.logoUrl = data?.signedUrl || null; }
+}
+
+/* ---------------- ROUTER ---------------- */
+const VIEWS = { oggi: viewOggi, clienti: viewClienti, sessioni: viewSessioni, contratto: viewContratto, contratti: viewContratti, impostazioni: viewStudio };
+function route() {
+  if (!S.studio) return;
+  const name = (location.hash || '#oggi').slice(1);
+  const v = VIEWS[name] ? name : 'oggi';
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + v));
+  VIEWS[v]();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+
+/* ---------------- OGGI ---------------- */
+function viewOggi() {
+  const now = new Date(), in7 = new Date(now.getTime() + 7 * 864e5);
+  const week = S.sessions.filter((s) => s.starts_at && new Date(s.starts_at) >= now && new Date(s.starts_at) <= in7 && s.status !== 'annullata');
+  const toSign = S.contracts.filter((c) => c.status === 'bozza' || c.status === 'inviato');
+  const unpaid = S.payments.filter((p) => !p.paid_at);
+  const next = S.sessions.filter((s) => s.starts_at && new Date(s.starts_at) >= new Date(now.getTime() - 36e5) && s.status !== 'annullata').slice(0, 6);
+  const h = now.getHours(), hello = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+  const logo = S.logoUrl ? '<img src="' + e(S.logoUrl) + '" alt="' + e(S.studio.name) + '" style="width:220px;max-width:60vw;height:auto;display:block">' : '';
+  $('view').innerHTML =
+    '<section style="display:flex;flex-direction:column;gap:10px">' + logo +
+    '<span class="lab">' + e(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + '</span>' +
+    '<h1>' + hello + (S.studio.owner_name ? ', ' + e(S.studio.owner_name.split(' ')[0]) : '') + '.</h1>' +
+    '<div class="row" style="margin-top:6px"><a class="btn pri" href="#contratto">Nuovo contratto</a><button class="btn" type="button" id="qSess">+ Sessione</button><button class="btn ghost" type="button" id="qCli">+ Cliente</button></div></section>' +
+    '<div class="counters">' +
+    cnt('#E9A48F', 'Sessioni 7 giorni', week.length, 'nei prossimi sette giorni') +
+    cnt('#8FBFA3', 'Da firmare', toSign.length, 'contratti in bozza o inviati') +
+    cnt('#8DB3D9', 'Da incassare', eur(unpaid.reduce((a, p) => a + Number(p.amount), 0)), unpaid.length + ' pagamenti aperti') +
+    cnt('#B7A6DA', 'Clienti', S.clients.length, 'in archivio') + '</div>' +
+    '<section style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:space-between"><h2>Il rullino</h2><span class="lab">dalla richiesta alla consegna</span></div>' +
+    '<div class="strip"><div class="holes"></div><div class="frames">' +
+    STATI.map(([k, lab], i) => { const its = S.sessions.filter((s) => s.status === k); return '<div><div class="edge">▸ ' + (i + 1) + '  ' + e(lab.toUpperCase()) + '</div><div class="frame"><b style="font-size:28px;letter-spacing:-.04em;line-height:1">' + pad(its.length) + '</b>' + its.slice(0, 6).map((s) => miniCard(s, i)).join('') + (its.length > 6 ? '<span class="mono" style="font-size:12px;color:var(--mut)">+ altri ' + (its.length - 6) + '</span>' : '') + '</div></div>'; }).join('') +
+    '</div><div class="holes"></div></div></section>' +
+    '<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2>Agenda</h2><a class="btn sm ghost" href="#sessioni">Tutte le sessioni</a></div><div class="list">' +
+    (next.length ? next.map(agendaItem).join('') : '<p style="color:var(--mut)">Nessuna sessione in programma. Aggiungine una con “+ Sessione”.</p>') + '</div></section>';
+  $('qSess').onclick = () => sessionDialog();
+  $('qCli').onclick = () => clientDialog();
+  bindMoves();
+}
+function cnt(c, lab, val, note) { return '<div><span class="bar" style="background:' + c + '"></span><span class="lab">' + e(lab) + '</span><b>' + e(val) + '</b><span style="font-size:13.5px;color:var(--mut)">' + e(note) + '</span></div>'; }
+function miniCard(s, i) {
+  const p = pkg(s.package_id);
+  return '<div class="mini"><b style="font-weight:600">' + e(clientName(s.client_id)) + '</b><span class="row" style="gap:6px">' + (p ? chip(p.service_type) : '') + '<span class="mono" style="font-size:11.5px;color:var(--mut)">' + e(s.starts_at ? new Date(s.starts_at).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : 'data?') + '</span></span>' +
+    '<span class="row" style="gap:4px">' + (i > 0 ? '<button class="btn sm ghost" type="button" data-move="' + s.id + '" data-to="' + STATI[i - 1][0] + '" aria-label="Sposta indietro">←</button>' : '') + (i < STATI.length - 1 ? '<button class="btn sm ghost" type="button" data-move="' + s.id + '" data-to="' + STATI[i + 1][0] + '" aria-label="Sposta avanti">→</button>' : '') + '</span></div>';
+}
+function bindMoves() {
+  document.querySelectorAll('[data-move]').forEach((b) => b.onclick = async () => {
+    const { error } = await sb.from('sessions').update({ status: b.dataset.to }).eq('id', b.dataset.move);
+    if (error) return fail(error, 'Aggiornamento');
+    S.sessions.find((s) => s.id === b.dataset.move).status = b.dataset.to; route();
+  });
+}
+function agendaItem(s) {
+  const p = pkg(s.package_id), c = S.clients.find((x) => x.id === s.client_id);
+  const d = s.starts_at ? new Date(s.starts_at) : null;
+  return '<div class="item"><div class="mono"><div class="lab" style="color:var(--coral-t)">' + e(d ? d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' }) : 'data?') + '</div><b style="font-size:18px">' + e(d ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : '--:--') + '</b></div>' +
+    '<div style="display:flex;flex-direction:column;gap:3px"><b>' + e(clientName(s.client_id)) + '</b><span class="row" style="gap:8px">' + (p ? chip(p.service_type) + '<span style="color:var(--mut);font-size:14px">' + e(p.name) + '</span>' : '') + '<span style="color:var(--mut);font-size:14px">' + e(s.location || '') + '</span></span>' + (s.notes ? '<span style="font-size:13.5px;color:var(--mut)">' + e(s.notes) + '</span>' : '') + '</div>' +
+    '<div class="row">' + (c && c.phone ? '<a class="btn sm ghost" target="_blank" rel="noopener" href="' + e(waLink(c.phone, 'Ciao ' + c.first_name + ', ti ricordo la sessione ' + (d ? 'di ' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + ' alle ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '') + '. A presto!')) + '">WhatsApp</a>' : '') + '<button class="btn sm" type="button" onclick="window.__editSession(\'' + s.id + '\')">Apri</button></div></div>';
+}
+
+/* ---------------- CLIENTI ---------------- */
+function viewClienti() {
+  $('view').innerHTML = '<div class="row" style="justify-content:space-between"><h1>Clienti</h1><button class="btn pri" type="button" id="addCli">+ Nuovo cliente</button></div>' +
+    '<label class="f" style="max-width:420px">Cerca<input type="search" id="cliQ" placeholder="Nome, telefono o email"></label><div class="card"><div class="list" id="cliList"></div></div>';
+  const draw = () => {
+    const q = $('cliQ').value.trim().toLowerCase();
+    const rows = S.clients.filter((c) => !q || [c.first_name, c.last_name, c.phone, c.email].join(' ').toLowerCase().includes(q));
+    $('cliList').innerHTML = rows.length ? rows.map((c) => {
+      const n = S.sessions.filter((s) => s.client_id === c.id).length;
+      return '<div class="item"><div class="mono" style="font-size:12px;color:var(--mut)">' + e(fmtD(c.created_at)) + '</div><div style="display:flex;flex-direction:column;gap:2px"><b>' + e(c.first_name + ' ' + (c.last_name || '')) + '</b><span style="font-size:14px;color:var(--mut)">' + e([c.phone, c.email].filter(Boolean).join(' · ')) + '</span><span style="font-size:13px;color:var(--mut)">' + n + (n === 1 ? ' sessione' : ' sessioni') + (c.source ? ' · da ' + e(c.source) : '') + '</span></div>' +
+        '<div class="row">' + (c.phone ? '<a class="btn sm ghost" target="_blank" rel="noopener" href="' + e(waLink(c.phone, 'Ciao ' + c.first_name + ', ')) + '">WhatsApp</a>' : '') + '<button class="btn sm ghost" type="button" data-newc="' + c.id + '">Contratto</button><button class="btn sm" type="button" data-edc="' + c.id + '">Modifica</button></div></div>';
+    }).join('') : '<p style="color:var(--mut)">' + (S.clients.length ? 'Nessun risultato.' : 'Ancora nessun cliente. Aggiungi il primo.') + '</p>';
+    document.querySelectorAll('[data-edc]').forEach((b) => b.onclick = () => clientDialog(S.clients.find((c) => c.id === b.dataset.edc)));
+    document.querySelectorAll('[data-newc]').forEach((b) => b.onclick = () => { S.gen = null; S.genPreset = { client_id: b.dataset.newc }; go('contratto'); });
+  };
+  $('cliQ').oninput = draw; $('addCli').onclick = () => clientDialog(); draw();
+}
+function openDialog(html, onSave, onDelete) {
+  const f = $('dlgForm'); f.innerHTML = html + '<div class="row" style="justify-content:space-between;margin-top:6px"><div>' + (onDelete ? '<button class="btn ghost sm" type="button" id="dDel" style="color:#8A2A1A;border-color:#E2B5AB">Elimina</button>' : '') + '</div><div class="row"><button class="btn ghost" value="cancel" type="submit" formnovalidate>Annulla</button><button class="btn pri" type="button" id="dSave">Salva</button></div></div>';
+  $('dlg').showModal();
+  $('dSave').onclick = async () => { if (!f.reportValidity()) return; $('dSave').disabled = true; try { if (await onSave(f) !== false) $('dlg').close(); } finally { if ($('dSave')) $('dSave').disabled = false; } };
+  if (onDelete) $('dDel').onclick = async () => { if (window.confirm('Eliminare definitivamente?')) { if (await onDelete() !== false) $('dlg').close(); } };
+}
+function clientDialog(c, after) {
+  c = c || {};
+  openDialog('<h2>' + (c.id ? 'Modifica cliente' : 'Nuovo cliente') + '</h2><div class="grid2">' +
+    '<label class="f">Nome *<input type="text" name="first_name" required value="' + e(c.first_name) + '"></label><label class="f">Cognome<input type="text" name="last_name" value="' + e(c.last_name) + '"></label>' +
+    '<label class="f">Telefono<input type="tel" name="phone" value="' + e(c.phone) + '"></label><label class="f">Email<input type="email" name="email" value="' + e(c.email) + '"></label>' +
+    '<label class="f">Indirizzo<input type="text" name="address" value="' + e(c.address) + '"></label><label class="f">Città<input type="text" name="city" value="' + e(c.city) + '"></label>' +
+    '<label class="f">CAP<input type="text" name="postal_code" value="' + e(c.postal_code) + '"></label><label class="f">Come ci ha conosciuto<select name="source"><option value="">—</option>' + ['sito', 'whatsapp', 'instagram', 'passaparola', 'buono_regalo', 'altro'].map((s) => '<option' + (c.source === s ? ' selected' : '') + ' value="' + s + '">' + s.replace('_', ' ') + '</option>').join('') + '</select></label></div>' +
+    '<label class="f">Note<textarea name="notes">' + e(c.notes) + '</textarea></label>',
+    async (f) => {
+      const fd = Object.fromEntries(new FormData(f)); for (const k in fd) if (fd[k] === '') fd[k] = null;
+      const r = c.id ? await sb.from('clients').update(fd).eq('id', c.id).select().single() : await sb.from('clients').insert({ ...fd, studio_id: S.studio.id }).select().single();
+      if (r.error) { fail(r.error, 'Salvataggio cliente'); return false; }
+      if (c.id) Object.assign(c, r.data); else S.clients.push(r.data);
+      S.clients.sort((a, b) => a.first_name.localeCompare(b.first_name));
+      toast('Cliente salvato'); if (after) after(r.data); else route();
+    },
+    c.id ? async () => { const { error } = await sb.from('clients').delete().eq('id', c.id); if (error) { fail(error.code === '23503' ? { message: 'il cliente ha sessioni o contratti collegati' } : error, 'Eliminazione'); return false; } S.clients = S.clients.filter((x) => x.id !== c.id); route(); } : null);
+}
+
+/* ---------------- SESSIONI ---------------- */
+function viewSessioni() {
+  $('view').innerHTML = '<div class="row" style="justify-content:space-between"><h1>Sessioni</h1><button class="btn pri" type="button" id="addSes">+ Nuova sessione</button></div>' +
+    '<div class="row" id="sesF"><button class="btn sm dark" data-f="prossime" type="button">Prossime</button><button class="btn sm ghost" data-f="tutte" type="button">Tutte</button>' + STATI.map(([k, l]) => '<button class="btn sm ghost" data-f="' + k + '" type="button">' + l + '</button>').join('') + '</div><div class="card"><div class="list" id="sesList"></div></div>';
+  let f = 'prossime';
+  const draw = () => {
+    document.querySelectorAll('#sesF button').forEach((b) => b.className = 'btn sm ' + (b.dataset.f === f ? 'dark' : 'ghost'));
+    const now = Date.now() - 36e5;
+    let rows = S.sessions.filter((s) => f === 'tutte' ? true : f === 'prossime' ? (!s.starts_at || new Date(s.starts_at).getTime() >= now) && s.status !== 'annullata' : s.status === f);
+    $('sesList').innerHTML = rows.length ? rows.map(agendaItem).join('') : '<p style="color:var(--mut)">Nessuna sessione.</p>';
+  };
+  document.querySelectorAll('#sesF button').forEach((b) => b.onclick = () => { f = b.dataset.f; draw(); });
+  $('addSes').onclick = () => sessionDialog(); draw();
+}
+window.__editSession = (id) => sessionDialog(S.sessions.find((s) => s.id === id));
+function sessionDialog(s) {
+  s = s || { status: 'richiesta', location: 'in studio', siblings: 0 };
+  openDialog('<h2>' + (s.id ? 'Sessione' : 'Nuova sessione') + '</h2>' +
+    '<label class="f">Cliente *<select name="client_id" required><option value="">Scegli…</option>' + S.clients.map((c) => '<option value="' + c.id + '"' + (c.id === s.client_id ? ' selected' : '') + '>' + e(c.first_name + ' ' + (c.last_name || '')) + '</option>').join('') + '</select></label>' +
+    '<button class="btn ghost sm" type="button" id="sNewCli" style="align-self:flex-start">+ Nuovo cliente</button><div class="grid2">' +
+    '<label class="f">Pacchetto<select name="package_id"><option value="">—</option>' + S.packages.filter((p) => p.active || p.id === s.package_id).map((p) => '<option value="' + p.id + '"' + (p.id === s.package_id ? ' selected' : '') + '>' + e(p.name) + ' · ' + eur(p.price) + '</option>').join('') + '</select></label>' +
+    '<label class="f">Data e ora<input type="datetime-local" name="starts_at" value="' + e(toLocalInput(s.starts_at)) + '"></label>' +
+    '<label class="f">Stato<select name="status">' + STATI.concat([['annullata', 'Annullata']]).map(([k, l]) => '<option value="' + k + '"' + (s.status === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
+    '<label class="f">Location<input type="text" name="location" value="' + e(s.location) + '"></label>' +
+    '<label class="f">Protagonisti<input type="text" name="subjects" value="' + e(s.subjects) + '" placeholder="es. la bimba e il fratellino"></label>' +
+    '<label class="f">Fratellini in più<input type="number" min="0" max="6" name="siblings" value="' + e(s.siblings || 0) + '"></label></div>' +
+    '<label class="f">Note<textarea name="notes" placeholder="Outfit, set, esigenze particolari…">' + e(s.notes) + '</textarea></label>' +
+    (s.id ? '<button class="btn sm" type="button" id="sContr" style="align-self:flex-start">Prepara il contratto per questa sessione</button>' : ''),
+    async (f) => {
+      const fd = Object.fromEntries(new FormData(f)); for (const k in fd) if (fd[k] === '') fd[k] = null;
+      fd.siblings = Number(fd.siblings || 0); fd.starts_at = fd.starts_at ? new Date(fd.starts_at).toISOString() : null;
+      const p = pkg(fd.package_id); if (p && p.duration_minutes) fd.duration_minutes = p.duration_minutes;
+      const r = s.id ? await sb.from('sessions').update(fd).eq('id', s.id).select().single() : await sb.from('sessions').insert({ ...fd, studio_id: S.studio.id }).select().single();
+      if (r.error) { fail(r.error, 'Salvataggio sessione'); return false; }
+      if (s.id) Object.assign(s, r.data); else S.sessions.push(r.data);
+      sortSessions(); toast('Sessione salvata'); route();
+    },
+    s.id ? async () => { const { error } = await sb.from('sessions').delete().eq('id', s.id); if (error) { fail(error, 'Eliminazione'); return false; } S.sessions = S.sessions.filter((x) => x.id !== s.id); route(); } : null);
+  $('sNewCli').onclick = () => { const keep = { ...s }; clientDialog(null, (c) => sessionDialog({ ...keep, client_id: c.id })); };
+  if (s.id) $('sContr').onclick = () => { $('dlg').close(); S.gen = null; S.genPreset = { client_id: s.client_id, session_id: s.id }; go('contratto'); };
+}
+function sortSessions() { S.sessions.sort((a, b) => (a.starts_at ? new Date(a.starts_at) : 8.64e15) - (b.starts_at ? new Date(b.starts_at) : 8.64e15)); }
+
+/* ---------------- CONTRATTO (generatore) ---------------- */
+function newGen(preset) {
+  const g = { client_id: '', session_id: '', package_id: S.packages.find((p) => p.active)?.id || '', siblings: 0, gift: false, off: {}, promo: 'richiesto', custom: '', starts_at: '', location: 'in studio', subjects: '' };
+  Object.assign(g, preset || {});
+  if (g.session_id) { const s = S.sessions.find((x) => x.id === g.session_id); if (s) Object.assign(g, { package_id: s.package_id || g.package_id, siblings: s.siblings || 0, starts_at: toLocalInput(s.starts_at), location: s.location || '', subjects: s.subjects || '' }); }
+  return g;
+}
+function build(g) {
+  const p = pkg(g.package_id);
+  const sibs = p && p.allows_siblings ? Number(g.siblings || 0) : 0;
+  const total = p ? Number(p.price) + sibs * Number(p.sibling_price || 0) : 0;
+  const deposit = !p ? 0 : g.gift ? total : p.deposit_amount != null ? Number(p.deposit_amount) : Math.round(total * Number(p.deposit_percent || 30)) / 100;
+  const list = [];
+  let consent = null;
+  for (const c of S.clauses) {
+    if (c.is_separate_consent) { consent = c; continue; }
+    if (c.requires_children && !(p && p.involves_children)) continue;
+    if (c.is_optional && g.off[c.id]) continue;
+    if (c.code === 'privacy' && g.custom.trim()) list.push({ code: 'custom', title: 'Accordi particolari', body: g.custom.trim(), custom: true });
+    list.push({ code: c.code, title: c.title, body: g.gift && c.body_gift_voucher ? c.body_gift_voucher : c.body });
+  }
+  if (g.custom.trim() && !list.some((x) => x.custom)) list.push({ code: 'custom', title: 'Accordi particolari', body: g.custom.trim(), custom: true });
+  const num = {}; list.forEach((x, i) => { x.n = i + 1; num[x.code] = i + 1; });
+  list.forEach((x) => { if (x.code === 'privacy') x.body = x.body.replace(/punto 9\b/g, num.archivio ? 'punto ' + num.archivio : 'presente contratto').replace(/del punto 11\b/g, 'riportato in calce'); });
+  const inclusions = p ? [...(p.inclusions || [])] : [];
+  if (sibs) inclusions.push('Fratellini aggiunti: ' + sibs + ' × ' + eur(p.sibling_price));
+  return { p, sibs, total, deposit, balance: Math.max(0, total - deposit), list, consent: g.promo === 'non_richiesto' ? null : consent, inclusions };
+}
+function docHTML(g, b, meta) {
+  const st = S.studio, c = S.clients.find((x) => x.id === g.client_id) || {};
+  const when = g.starts_at ? new Date(g.starts_at).toLocaleString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '________________';
+  const box = (on) => on ? '☒' : '☐';
+  return '<div class="doc"><div class="hd">' + (S.logoUrl ? '<img src="' + e(S.logoUrl) + '" alt="' + e(st.name) + '" style="width:200px;height:auto">' : '<h4>' + e(st.name) + '</h4>') +
+    '<span class="mono" style="font-size:11px;text-align:right;line-height:1.6">' + [st.phone, st.email, st.website].filter(Boolean).map(e).join('<br>') + '</span></div>' +
+    '<div class="meta"><span>CLIENTE: <b>' + e(((c.first_name || '') + ' ' + (c.last_name || '')).trim() || '________________') + '</b></span><span>DATA: <b>' + e(when) + '</b></span>' +
+    '<span>TEL.: ' + e(c.phone || '________') + '</span><span>EMAIL: ' + e(c.email || '________') + '</span>' +
+    '<span>PROTAGONISTI: <b>' + e(g.subjects || '________________') + '</b></span><span>LOCATION: <b>' + e(g.location || '________') + '</b></span>' +
+    (meta && meta.number ? '<span>CONTRATTO N. ' + e(meta.number) + '</span>' : '<span>BOZZA</span>') + '</div>' +
+    '<h4>' + e(b.p ? b.p.name.toUpperCase() : 'SERVIZIO FOTOGRAFICO') + ' — ' + eur(b.total) + '</h4>' +
+    '<ul style="margin:8px 0;padding-left:18px">' + b.inclusions.map((i) => '<li>' + e(i) + '</li>').join('') + '</ul>' +
+    (b.p && b.p.exclusions ? '<p style="margin:4px 0"><b>Non incluso:</b> ' + e(b.p.exclusions) + '</p>' : '') +
+    (b.p && b.p.notes ? '<p style="margin:4px 0">' + e(b.p.notes) + '</p>' : '') +
+    '<div class="pay"><div><span class="lab">Totale</span><b>' + eur(b.total) + '</b></div><div><span class="lab">' + (g.gift ? 'Buono regalo' : 'Acconto alla firma') + '</span><b>' + eur(b.deposit) + '</b></div><div><span class="lab">Saldo entro la sessione</span><b>' + eur(b.balance) + '</b></div></div>' +
+    '<p class="lab" style="margin:16px 0 4px;color:var(--ink)">Termini e condizioni</p>' +
+    b.list.map((x) => '<div class="t' + (x.custom ? ' custom' : '') + '"><span class="mono" style="font-weight:600;color:var(--mut)">' + pad(x.n) + '</span><div><b style="color:var(--ink)">' + e(x.title) + '.</b> ' + e(x.body) + '</div></div>').join('') +
+    (b.consent ? '<div class="consent"><p class="lab" style="margin:0 0 6px;color:var(--ink)">Consenso facoltativo — ' + e(b.consent.title) + '</p><div>' + e(b.consent.body) + '</div><p class="mono" style="margin:8px 0 0;font-weight:600">' + box(g.promo === 'accettato') + ' ACCONSENTO     ' + box(g.promo === 'negato') + ' NON ACCONSENTO     Firma ____________________</p></div>' : '') +
+    '<div class="sign"><span class="mono" style="width:auto;border:0;text-align:left;font-size:11px">' + e(st.vat_note || '') + '<br>Data: ' + e(new Date().toLocaleDateString('it-IT')) + '</span><div style="display:flex;gap:22px"><span>IL COMMITTENTE</span><span>LA FOTOGRAFA</span></div></div>' +
+    '<p style="margin-top:14px;font-size:12px">Il committente dichiara di aver letto e di approvare specificamente, ai sensi degli artt. 1341 e 1342 c.c., le clausole relative a prenotazione e pagamenti, responsabilità e ordini personalizzati.  Firma ____________________</p></div>';
+}
+function viewContratto() {
+  if (!S.gen || S.genPreset) { S.gen = newGen(S.genPreset); S.genPreset = null; }
+  const g = S.gen;
+  $('view').innerHTML = '<div><h1>Nuovo contratto.</h1><p style="margin:6px 0 0;color:var(--mut)">Scegli cliente e pacchetto: le condizioni dello studio ci sono già. Cambia solo quello che serve.</p></div>' +
+    '<div class="gen"><div class="l">' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:12px"><span class="lab" style="color:var(--coral-t)">01 · Cliente e sessione</span>' +
+    '<label class="f">Cliente *<select id="gCli"><option value="">Scegli…</option>' + S.clients.map((c) => '<option value="' + c.id + '"' + (c.id === g.client_id ? ' selected' : '') + '>' + e(c.first_name + ' ' + (c.last_name || '')) + '</option>').join('') + '</select></label>' +
+    '<button class="btn ghost sm" type="button" id="gNewCli" style="align-self:flex-start">+ Nuovo cliente</button>' +
+    '<label class="f">Sessione collegata<select id="gSes"><option value="">Nuova sessione (la creo io dai dati qui sotto)</option>' + S.sessions.filter((s) => s.client_id === g.client_id).map((s) => '<option value="' + s.id + '"' + (s.id === g.session_id ? ' selected' : '') + '>' + e(fmtDT(s.starts_at) + ' · ' + (pkg(s.package_id)?.name || '')) + '</option>').join('') + '</select></label>' +
+    '<div class="grid2"><label class="f">Data e ora<input type="datetime-local" id="gWhen" value="' + e(g.starts_at) + '"></label><label class="f">Location<input type="text" id="gLoc" value="' + e(g.location) + '"></label></div>' +
+    '<label class="f">Protagonisti<input type="text" id="gSub" value="' + e(g.subjects) + '" placeholder="es. la bimba Sofia"></label></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:10px"><span class="lab" style="color:var(--coral-t)">02 · Pacchetto</span>' +
+    S.packages.filter((p) => p.active).map((p) => '<button type="button" class="pack' + (p.id === g.package_id ? ' on' : '') + '" data-pk="' + p.id + '"><span class="row" style="gap:12px;flex-wrap:nowrap"><span class="dot" style="background:' + e(p.color || '#ccc') + '"></span><span style="display:flex;flex-direction:column"><b>' + e(p.name) + '</b><span style="font-size:13px;opacity:.8">' + e(p.subtitle || '') + '</span></span></span><span class="mono" style="font-weight:600">' + eur(p.price) + '</span></button>').join('') +
+    '<div id="gSibs"></div><label class="cl"><input type="checkbox" id="gGift"' + (g.gift ? ' checked' : '') + '><span>Prenotata con <b>Buono Regalo</b> (quota versata per intero)</span></label></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:2px"><span class="lab" style="color:var(--coral-t);margin-bottom:6px">03 · Condizioni che cambiano</span><div id="gClauses"></div>' +
+    '<label class="f" style="margin-top:10px">Consenso uso promozionale<select id="gPromo">' + [['richiesto', 'Lo sceglie la cliente alla firma'], ['negato', 'Già negato dalla cliente'], ['accettato', 'Già accettato dalla cliente'], ['non_richiesto', 'Non chiederlo']].map(([k, l]) => '<option value="' + k + '"' + (g.promo === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
+    (S.clauses.some((c) => c.needs_legal_review) ? '<div style="margin-top:10px;padding:12px;border-radius:10px;background:var(--warn);color:var(--warn-t);font-size:13px"><b>Da far rivedere a un legale:</b> ' + S.clauses.filter((c) => c.needs_legal_review).map((c) => e(c.title)).join(', ') + '.</div>' : '') + '</section>' +
+    '<section class="card" style="background:var(--plum);color:#F5F2EE;display:flex;flex-direction:column;gap:10px"><span class="lab" style="color:#F2A58E">04 · Accordi particolari</span><label for="gCustom" style="font-size:14px;color:#C9CAC5">Scrivi qui gli accordi presi con la cliente: diventano un punto del contratto, prima della privacy.</label><textarea id="gCustom" style="background:#1F1B24;border-color:#3A3440;color:#fff" placeholder="es. Le foto della bimba non verranno pubblicate. Galleria consegnata entro il 20 gennaio per il battesimo.">' + e(g.custom) + '</textarea></section>' +
+    '</div><div class="r"><div id="gDoc"></div><div class="row"><button class="btn pri" type="button" id="gSave">Salva contratto</button><button class="btn" type="button" id="gPrint">Stampa / PDF</button><button class="btn ghost" type="button" id="gReset">Ricomincia</button></div><p style="margin:0;font-size:13px;color:var(--mut)">Salvando, il contratto prende un numero, la sessione passa a “Preventivo” e acconto e saldo finiscono in “Da incassare”. Per il PDF scegli “Salva come PDF” nella finestra di stampa.</p></div></div>';
+  const redraw = () => {
+    const p = pkg(g.package_id);
+    $('gSibs').innerHTML = p && p.allows_siblings ? '<label class="f">Fratellini in più (' + eur(p.sibling_price) + ' ciascuno)<input type="number" min="0" max="6" id="gSibN" value="' + e(g.siblings) + '"></label>' : '';
+    if ($('gSibN')) $('gSibN').oninput = (ev) => { g.siblings = Math.max(0, Number(ev.target.value || 0)); draw(); };
+    $('gClauses').innerHTML = S.clauses.filter((c) => c.is_optional && !c.is_separate_consent).map((c) => { const na = c.requires_children && !(p && p.involves_children); return '<label class="cl"><input type="checkbox" data-cl="' + c.id + '"' + (!g.off[c.id] && !na ? ' checked' : '') + (na ? ' disabled' : '') + '><span style="display:flex;flex-direction:column"><b>' + c.position + ' · ' + e(c.title) + '</b><span style="font-size:13px;color:var(--mut)">' + (na ? 'Non serve per questo pacchetto' : c.needs_legal_review ? 'Testo da far rivedere' : 'Incluso di serie') + '</span></span></label>'; }).join('');
+    document.querySelectorAll('[data-cl]').forEach((x) => x.onchange = () => { g.off[x.dataset.cl] = !x.checked; draw(); });
+    draw();
+  };
+  const draw = () => { $('gDoc').innerHTML = docHTML(g, build(g)); };
+  $('gCli').onchange = (ev) => { g.client_id = ev.target.value; g.session_id = ''; viewContratto(); };
+  $('gSes').onchange = (ev) => { S.gen = newGen({ ...g, session_id: ev.target.value }); viewContratto(); };
+  $('gNewCli').onclick = () => clientDialog(null, (c) => { g.client_id = c.id; g.session_id = ''; viewContratto(); });
+  $('gWhen').oninput = (ev) => { g.starts_at = ev.target.value; draw(); };
+  $('gLoc').oninput = (ev) => { g.location = ev.target.value; draw(); };
+  $('gSub').oninput = (ev) => { g.subjects = ev.target.value; draw(); };
+  document.querySelectorAll('[data-pk]').forEach((b) => b.onclick = () => { g.package_id = b.dataset.pk; document.querySelectorAll('[data-pk]').forEach((x) => x.classList.toggle('on', x === b)); redraw(); });
+  $('gGift').onchange = (ev) => { g.gift = ev.target.checked; draw(); };
+  $('gPromo').onchange = (ev) => { g.promo = ev.target.value; draw(); };
+  $('gCustom').oninput = (ev) => { g.custom = ev.target.value; draw(); };
+  $('gPrint').onclick = () => printDoc(docHTML(g, build(g)));
+  $('gReset').onclick = () => { S.gen = newGen(); viewContratto(); };
+  $('gSave').onclick = () => saveContract(g);
+  redraw();
+}
+async function saveContract(g) {
+  if (!g.client_id) return toast('Scegli il cliente', true);
+  if (!g.package_id) return toast('Scegli il pacchetto', true);
+  const b = build(g); $('gSave').disabled = true;
+  try {
+    let sessionId = g.session_id;
+    const sesData = { client_id: g.client_id, package_id: g.package_id, siblings: b.sibs, starts_at: g.starts_at ? new Date(g.starts_at).toISOString() : null, location: g.location || null, subjects: g.subjects || null, duration_minutes: b.p.duration_minutes };
+    if (sessionId) {
+      const cur = S.sessions.find((s) => s.id === sessionId);
+      const upd = { ...sesData }; if (cur && cur.status === 'richiesta') upd.status = 'preventivo';
+      const r = await sb.from('sessions').update(upd).eq('id', sessionId).select().single(); if (r.error) throw r.error; Object.assign(cur, r.data);
+    } else {
+      const r = await sb.from('sessions').insert({ ...sesData, studio_id: S.studio.id, status: 'preventivo' }).select().single(); if (r.error) throw r.error; S.sessions.push(r.data); sessionId = r.data.id; g.session_id = sessionId;
+    }
+    const y = new Date().getFullYear();
+    const n = S.contracts.filter((c) => (c.number || '').startsWith(y + '/')).map((c) => Number(c.number.split('/')[1]) || 0);
+    const number = y + '/' + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0');
+    const row = { studio_id: S.studio.id, session_id: sessionId, client_id: g.client_id, number, status: 'bozza', total: b.total, deposit: b.deposit, gift_voucher: g.gift, promo_consent: g.promo, custom_requests: g.custom || null,
+      package_snapshot: { ...b.p, siblings: b.sibs, inclusions: b.inclusions }, clauses_snapshot: { list: b.list, consent: b.consent, gen: { starts_at: g.starts_at, location: g.location, subjects: g.subjects, off: g.off } } };
+    const r = await sb.from('contracts').insert(row).select().single(); if (r.error) throw r.error;
+    S.contracts.unshift(r.data);
+    const sesDay = sesData.starts_at ? localDay(new Date(sesData.starts_at)) : null;
+    const pays = g.gift ? [{ kind: 'buono_regalo', amount: b.total, due_date: localDay(new Date()) }] : [{ kind: 'acconto', amount: b.deposit, due_date: localDay(new Date()) }, ...(b.balance > 0 ? [{ kind: 'saldo', amount: b.balance, due_date: sesDay }] : [])];
+    const pr = await sb.from('payments').insert(pays.map((p) => ({ ...p, studio_id: S.studio.id, contract_id: r.data.id, session_id: sessionId }))).select(); if (pr.error) throw pr.error;
+    S.payments.push(...pr.data); sortSessions();
+    toast('Contratto ' + number + ' salvato'); S.gen = null; S.openContract = r.data.id; go('contratti');
+  } catch (err) { fail(err, 'Salvataggio contratto'); } finally { if ($('gSave')) $('gSave').disabled = false; }
+}
+function printDoc(html) { $('printArea').innerHTML = html; setTimeout(() => window.print(), 300); }
+
+/* ---------------- ARCHIVIO CONTRATTI ---------------- */
+const CST = { bozza: ['#EEEAE5', '#3E4148'], inviato: ['#DCE8F4', '#2A5478'], firmato: ['#DCEBE2', '#2D5C45'], annullato: ['#F6E0D8', '#8A3A28'] };
+function viewContratti() {
+  $('view').innerHTML = '<div class="row" style="justify-content:space-between"><h1>Archivio contratti</h1><a class="btn pri" href="#contratto">Nuovo contratto</a></div><div class="card"><div class="list" id="ctList"></div></div><div id="ctOpen"></div>';
+  $('ctList').innerHTML = S.contracts.length ? S.contracts.map((c) => {
+    const st = CST[c.status]; const paid = S.payments.filter((p) => p.contract_id === c.id && p.paid_at).reduce((a, p) => a + Number(p.amount), 0);
+    return '<div class="item"><div class="mono" style="font-size:13px;font-weight:600">' + e(c.number) + '</div><div style="display:flex;flex-direction:column;gap:2px"><b>' + e(clientName(c.client_id)) + '</b><span class="row" style="gap:8px;font-size:14px;color:var(--mut)"><span class="chip" style="background:' + st[0] + ';color:' + st[1] + '">' + e(c.status) + '</span>' + e(c.package_snapshot?.name || '') + ' · ' + eur(c.total) + ' · incassati ' + eur(paid) + '</span></div><div class="row"><button class="btn sm" type="button" data-oc="' + c.id + '">Apri</button></div></div>';
+  }).join('') : '<p style="color:var(--mut)">Nessun contratto ancora.</p>';
+  document.querySelectorAll('[data-oc]').forEach((b) => b.onclick = () => { S.openContract = b.dataset.oc; openContract(); });
+  if (S.openContract) openContract();
+}
+function openContract() {
+  const c = S.contracts.find((x) => x.id === S.openContract); if (!c) return;
+  const g = { ...(c.clauses_snapshot?.gen || {}), client_id: c.client_id, gift: c.gift_voucher, promo: c.promo_consent };
+  const b = { p: c.package_snapshot, sibs: c.package_snapshot?.siblings || 0, total: Number(c.total), deposit: Number(c.deposit), balance: Math.max(0, Number(c.total) - Number(c.deposit)), list: c.clauses_snapshot?.list || [], consent: c.clauses_snapshot?.consent || null, inclusions: c.package_snapshot?.inclusions || [] };
+  const html = docHTML(g, b, { number: c.number });
+  const pays = S.payments.filter((p) => p.contract_id === c.id);
+  const cl = S.clients.find((x) => x.id === c.client_id) || {};
+  $('ctOpen').innerHTML = '<section class="gen" style="margin-top:4px"><div class="l"><div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Contratto ' + e(c.number) + '</h2>' +
+    '<span style="color:var(--mut)">Stato: <b>' + e(c.status) + '</b>' + (c.signed_at ? ' · firmato il ' + e(fmtD(c.signed_at)) + (c.signer_name ? ' da ' + e(c.signer_name) : '') : '') + '</span>' +
+    '<div class="row"><button class="btn" type="button" id="cPrint">Stampa / PDF</button>' +
+    (cl.phone ? '<a class="btn ghost" target="_blank" rel="noopener" id="cWa" href="' + e(waLink(cl.phone, 'Ciao ' + cl.first_name + ', ti invio il contratto n. ' + c.number + ' per la sessione ' + (c.package_snapshot?.name || '') + '. Totale ' + eur(c.total) + ', acconto ' + eur(c.deposit) + '. Te lo allego qui in PDF: quando puoi rimandamelo firmato. Grazie!')) + '">Messaggio WhatsApp</a>' : '') + '</div>' +
+    '<div class="row">' + (c.status === 'bozza' ? '<button class="btn sm" type="button" data-cs="inviato">Segna come inviato</button>' : '') + (c.status !== 'firmato' && c.status !== 'annullato' ? '<button class="btn sm dark" type="button" data-cs="firmato">Segna come firmato</button>' : '') + (c.status !== 'annullato' ? '<button class="btn sm ghost" type="button" data-cs="annullato">Annulla contratto</button>' : '') + '</div>' +
+    '<h3 style="margin-top:8px">Pagamenti</h3><div class="list">' + pays.map((p) => '<div class="item" style="grid-template-columns:110px minmax(0,1fr) auto"><span class="mono" style="font-size:13px">' + e(p.kind.replace('_', ' ')) + '</span><span><b>' + eur(p.amount) + '</b><br><span style="font-size:13px;color:var(--mut)">' + (p.paid_at ? 'pagato il ' + e(fmtD(p.paid_at)) + ' · ' + e(p.method || '') : 'scadenza ' + e(p.due_date ? fmtD(p.due_date + 'T12:00') : 'giorno della sessione')) + '</span></span>' + (p.paid_at ? '<button class="btn sm ghost" type="button" data-unpay="' + p.id + '">Annulla</button>' : '<span class="row"><select data-meth="' + p.id + '" style="width:auto;min-height:36px"><option value="bonifico">Bonifico</option><option value="contanti">Contanti</option><option value="paypal">PayPal</option><option value="carta">Carta</option></select><button class="btn sm pri" type="button" data-pay="' + p.id + '">Incassato</button></span>') + '</div>').join('') + '</div></div></div>' +
+    '<div class="r">' + html + '</div></section>';
+  $('cPrint').onclick = () => printDoc(html);
+  document.querySelectorAll('[data-cs]').forEach((btn) => btn.onclick = async () => {
+    const to = btn.dataset.cs; const upd = { status: to };
+    if (to === 'firmato') { const who = window.prompt('Chi ha firmato?', clientName(c.client_id)); if (who === null) return; upd.signed_at = new Date().toISOString(); upd.signer_name = who; }
+    if (to === 'inviato') upd.sent_at = new Date().toISOString();
+    if (to === 'annullato' && !window.confirm('Annullare il contratto?')) return;
+    const r = await sb.from('contracts').update(upd).eq('id', c.id).select().single(); if (r.error) return fail(r.error, 'Aggiornamento');
+    Object.assign(c, r.data);
+    if (to === 'firmato' && c.session_id) { const s = S.sessions.find((x) => x.id === c.session_id); if (s && ['richiesta', 'preventivo'].includes(s.status)) { const u = await sb.from('sessions').update({ status: 'confermata' }).eq('id', s.id); if (!u.error) s.status = 'confermata'; } }
+    toast('Contratto aggiornato'); viewContratti();
+  });
+  document.querySelectorAll('[data-pay]').forEach((btn) => btn.onclick = async () => {
+    const id = btn.dataset.pay; const method = document.querySelector('[data-meth="' + id + '"]').value;
+    const r = await sb.from('payments').update({ paid_at: new Date().toISOString(), method }).eq('id', id).select().single(); if (r.error) return fail(r.error, 'Pagamento');
+    Object.assign(S.payments.find((p) => p.id === id), r.data); toast('Pagamento registrato'); viewContratti();
+  });
+  document.querySelectorAll('[data-unpay]').forEach((btn) => btn.onclick = async () => {
+    const id = btn.dataset.unpay; const r = await sb.from('payments').update({ paid_at: null, method: null }).eq('id', id).select().single(); if (r.error) return fail(r.error, 'Pagamento');
+    Object.assign(S.payments.find((p) => p.id === id), r.data); viewContratti();
+  });
+  setTimeout(() => $('ctOpen').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+}
+
+/* ---------------- STUDIO / IMPOSTAZIONI ---------------- */
+function viewStudio() {
+  const st = S.studio;
+  $('view').innerHTML = '<h1>Studio</h1>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Dati dello studio</h2><form id="stForm" class="grid2">' +
+    [['name', 'Nome dello studio'], ['owner_name', 'Fotografa / titolare'], ['email', 'Email'], ['phone', 'Telefono'], ['website', 'Sito'], ['instagram', 'Instagram'], ['legal_name', 'Ragione sociale (facoltativa)'], ['vat_note', 'Nota IVA sui documenti']].map(([k, l]) => '<label class="f">' + l + '<input type="text" name="' + k + '" value="' + e(st[k]) + '"></label>').join('') +
+    '</form><div class="row"><button class="btn pri" type="button" id="stSave">Salva dati</button></div>' +
+    '<h3 style="margin-top:10px">Logo</h3><div class="row">' + (S.logoUrl ? '<img src="' + e(S.logoUrl) + '" alt="Logo attuale" style="width:200px;height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px">' : '<span style="color:var(--mut)">Nessun logo caricato.</span>') + '<label class="btn">Carica logo (PNG o JPG)<input type="file" id="stLogo" accept="image/png,image/jpeg,image/webp" class="hidden"></label></div></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:12px"><div class="row" style="justify-content:space-between"><h2>Pacchetti</h2><button class="btn sm" type="button" id="pkAdd">+ Nuovo pacchetto</button></div><div class="list">' +
+    S.packages.map((p) => '<div class="item" style="grid-template-columns:24px minmax(0,1fr) auto"><span class="dot" style="background:' + e(p.color || '#ccc') + '"></span><span><b>' + e(p.name) + '</b> ' + chip(p.service_type) + (p.active ? '' : ' <span class="chip" style="background:#eee">disattivato</span>') + '<br><span style="font-size:14px;color:var(--mut)">' + eur(p.price) + ' · acconto ' + (p.deposit_amount != null ? eur(p.deposit_amount) : (p.deposit_percent || 30) + '%') + '</span></span><button class="btn sm" type="button" data-pk="' + p.id + '">Modifica</button></div>').join('') + '</div></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Condizioni del contratto</h2><p style="margin:0;color:var(--mut);font-size:14px">Il testo che compare in ogni contratto nuovo. I contratti già salvati non cambiano.</p><div class="list">' +
+    S.clauses.map((c) => '<div class="item" style="grid-template-columns:34px minmax(0,1fr) auto"><span class="mono" style="font-weight:600">' + pad(c.position) + '</span><span><b>' + e(c.title) + '</b>' + (c.is_optional ? ' <span class="chip" style="background:#DCE8F4;color:#2A5478">attivabile</span>' : '') + (c.is_separate_consent ? ' <span class="chip" style="background:#E9E3F4;color:#54428A">consenso a parte</span>' : '') + (c.needs_legal_review ? ' <span class="chip" style="background:var(--warn);color:var(--warn-t)">da rivedere</span>' : '') + '<br><span style="font-size:13.5px;color:var(--mut)">' + e(c.body.slice(0, 140)) + (c.body.length > 140 ? '…' : '') + '</span></span><button class="btn sm" type="button" data-cl="' + c.id + '">Modifica</button></div>').join('') + '</div></section>';
+  $('stSave').onclick = async () => {
+    const fd = Object.fromEntries(new FormData($('stForm'))); for (const k in fd) if (fd[k] === '') fd[k] = null;
+    if (!fd.name) return toast('Il nome è obbligatorio', true);
+    const r = await sb.from('studios').update(fd).eq('id', st.id).select().single(); if (r.error) return fail(r.error, 'Salvataggio');
+    Object.assign(S.studio, r.data); toast('Dati salvati');
+  };
+  $('stLogo').onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    if (f.size > 3e6) return toast('File troppo grande (max 3 MB)', true);
+    const ext = (f.name.split('.').pop() || 'png').toLowerCase(); const path = st.id + '/logo.' + ext;
+    const up = await sb.storage.from('studio-files').upload(path, f, { upsert: true, contentType: f.type }); if (up.error) return fail(up.error, 'Caricamento logo');
+    const r = await sb.from('studios').update({ logo_path: path }).eq('id', st.id).select().single(); if (r.error) return fail(r.error, 'Salvataggio');
+    Object.assign(S.studio, r.data); await loadAll(); toast('Logo caricato'); viewStudio();
+  };
+  $('pkAdd').onclick = () => packageDialog();
+  document.querySelectorAll('[data-pk]').forEach((b) => b.onclick = () => packageDialog(S.packages.find((p) => p.id === b.dataset.pk)));
+  document.querySelectorAll('[data-cl]').forEach((b) => b.onclick = () => clauseDialog(S.clauses.find((c) => c.id === b.dataset.cl)));
+}
+function packageDialog(p) {
+  p = p || { service_type: 'altro', deposit_percent: 30, active: true, inclusions: [], color: '#B9BAB4' };
+  openDialog('<h2>' + (p.id ? 'Modifica pacchetto' : 'Nuovo pacchetto') + '</h2><div class="grid2">' +
+    '<label class="f">Nome *<input type="text" name="name" required value="' + e(p.name) + '"></label><label class="f">Tipo<select name="service_type">' + Object.keys(SERV).map((k) => '<option value="' + k + '"' + (p.service_type === k ? ' selected' : '') + '>' + SERV[k][2] + '</option>').join('') + '</select></label>' +
+    '<label class="f">Prezzo € *<input type="number" step="0.01" min="0" name="price" required value="' + e(p.price) + '"></label><label class="f">Durata (minuti)<input type="number" min="0" name="duration_minutes" value="' + e(p.duration_minutes) + '"></label>' +
+    '<label class="f">Acconto fisso €<input type="number" step="0.01" min="0" name="deposit_amount" value="' + e(p.deposit_amount) + '" placeholder="vuoto = percentuale"></label><label class="f">Acconto %<input type="number" step="1" min="0" max="100" name="deposit_percent" value="' + e(p.deposit_percent) + '"></label>' +
+    '<label class="f">Prezzo per fratellino €<input type="number" step="0.01" min="0" name="sibling_price" value="' + e(p.sibling_price) + '"></label><label class="f">Colore<input type="text" name="color" value="' + e(p.color) + '"></label></div>' +
+    '<label class="f">Sottotitolo<input type="text" name="subtitle" value="' + e(p.subtitle) + '"></label>' +
+    '<label class="f">Cosa include (una voce per riga)<textarea name="inclusions" style="min-height:130px">' + e((p.inclusions || []).join('\n')) + '</textarea></label>' +
+    '<label class="f">Cosa non include<textarea name="exclusions">' + e(p.exclusions) + '</textarea></label><label class="f">Note (sconti, condizioni)<textarea name="notes">' + e(p.notes) + '</textarea></label>' +
+    '<div class="row"><label class="cl" style="border:0"><input type="checkbox" name="allows_siblings"' + (p.allows_siblings ? ' checked' : '') + '>Fratellini aggiuntivi</label><label class="cl" style="border:0"><input type="checkbox" name="involves_children"' + (p.involves_children ? ' checked' : '') + '>Ci sono bambini</label><label class="cl" style="border:0"><input type="checkbox" name="active"' + (p.active ? ' checked' : '') + '>Attivo</label></div>',
+    async (f) => {
+      const fd = Object.fromEntries(new FormData(f));
+      const num = (v) => v === '' || v == null ? null : Number(v);
+      const row = { name: fd.name, service_type: fd.service_type, price: num(fd.price), duration_minutes: num(fd.duration_minutes), deposit_amount: num(fd.deposit_amount), deposit_percent: num(fd.deposit_percent), sibling_price: num(fd.sibling_price), color: fd.color || null, subtitle: fd.subtitle || null,
+        inclusions: fd.inclusions.split('\n').map((s) => s.trim()).filter(Boolean), exclusions: fd.exclusions || null, notes: fd.notes || null, allows_siblings: !!fd.allows_siblings, involves_children: !!fd.involves_children, active: !!fd.active };
+      let r;
+      if (p.id) r = await sb.from('packages').update(row).eq('id', p.id).select().single();
+      else r = await sb.from('packages').insert({ ...row, studio_id: S.studio.id, code: fd.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString(36), position: S.packages.length + 1 }).select().single();
+      if (r.error) { fail(r.error, 'Salvataggio pacchetto'); return false; }
+      if (p.id) Object.assign(p, r.data); else S.packages.push(r.data);
+      toast('Pacchetto salvato'); viewStudio();
+    });
+}
+function clauseDialog(c) {
+  openDialog('<h2>Punto ' + c.position + '</h2>' + (c.review_note ? '<div style="padding:12px;border-radius:10px;background:var(--warn);color:var(--warn-t);font-size:13.5px">' + e(c.review_note) + '</div>' : '') +
+    '<label class="f">Titolo<input type="text" name="title" required value="' + e(c.title) + '"></label>' +
+    '<label class="f">Testo<textarea name="body" required style="min-height:220px">' + e(c.body) + '</textarea></label>' +
+    (c.body_gift_voucher != null ? '<label class="f">Testo se prenotata con Buono Regalo<textarea name="body_gift_voucher" style="min-height:120px">' + e(c.body_gift_voucher) + '</textarea></label>' : '') +
+    '<div class="row"><label class="cl" style="border:0"><input type="checkbox" name="is_optional"' + (c.is_optional ? ' checked' : '') + (c.is_separate_consent ? ' disabled' : '') + '>Attivabile nel singolo contratto</label><label class="cl" style="border:0"><input type="checkbox" name="needs_legal_review"' + (c.needs_legal_review ? ' checked' : '') + '>Da far rivedere</label></div>',
+    async (f) => {
+      const fd = Object.fromEntries(new FormData(f));
+      const row = { title: fd.title, body: fd.body, needs_legal_review: !!fd.needs_legal_review };
+      if (!c.is_separate_consent) row.is_optional = !!fd.is_optional;
+      if (c.body_gift_voucher != null) row.body_gift_voucher = fd.body_gift_voucher;
+      const r = await sb.from('contract_clauses').update(row).eq('id', c.id).select().single();
+      if (r.error) { fail(r.error, 'Salvataggio'); return false; }
+      Object.assign(c, r.data); toast('Condizione salvata'); viewStudio();
+    });
+}
+
+/* avvio */
+sb.auth.getSession().then(({ data }) => { if (!data.session) showAuth(); });
+}
+</script>
+</body>
+</html>
